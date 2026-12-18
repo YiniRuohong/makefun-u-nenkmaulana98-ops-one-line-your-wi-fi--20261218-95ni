@@ -1,6 +1,5 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
-import { fileURLToPath } from "node:url";
 import { sentence } from "./sentence.ts";
 
 export const MIN_LEN = 1;
@@ -13,7 +12,7 @@ export type Check = {
   error: string | null;
 };
 
-/** Trim, strip newlines, and hold the line to the brief's 1-199 character window. */
+/** Trim, flatten to a single line, and hold the text to the brief's 1-199 window. */
 export function validateEntry(raw: string): Check {
   const text = raw.replace(/\r?\n/g, " ").trim();
   const length = text.length;
@@ -26,16 +25,11 @@ const outputPath = process.env.MAKEFUN_OUTPUT ?? "/output/entry.txt";
 
 const check = validateEntry(sentence);
 
-if (!check.ok) throw new Error(`entry rejected: ${check.error}`);
-
-// The artifact must be a clean single line: no trailing whitespace, 1-199 chars.
-if (sentence !== sentence.trimEnd() || sentence.length < 1 || sentence.length > 199) {
-  throw new Error("sentence failed the single-line contract");
+if (!check.ok) {
+  throw new Error(`entry rejected: ${check.error}`);
 }
 
 await mkdir(dirname(outputPath), { recursive: true });
 await writeFile(outputPath, `${check.text}\n`, "utf8");
 
-const here = fileURLToPath(import.meta.url);
 console.log(`wrote ${check.length} chars to ${outputPath}`);
-console.log(`from ${here}`);
